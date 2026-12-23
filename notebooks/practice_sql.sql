@@ -129,3 +129,37 @@ GROUP BY "Country"
 HAVING SUM("Revenue") > 50000
 ORDER BY total_revenue DESC
 LIMIT 10;
+
+-- Find records with missing CustomerID
+SELECT *
+FROM stg_online_retail
+WHERE "CustomerID" IS NULL;
+
+-- Replace missing CustomerID with 'Unknown'
+SELECT
+    "InvoiceNo",
+    COALESCE("CustomerID", 'Unknown') AS customer_id
+FROM stg_online_retail
+LIMIT 10;
+
+-- Convert empty strings into NULL
+SELECT
+    NULLIF("Description", '') AS "Description"
+FROM stg_online_retail;
+
+-- Convert empty strings and NULL values into a default description
+SELECT
+    COALESCE(
+        NULLIF("Description", ''),
+        'No Description'
+    ) AS "Description"
+FROM stg_online_retail;
+
+-- Remove leading and trailing spaces
+SELECT TRIM('   Hello World   ');
+
+-- Count all missing or blank descriptions
+SELECT
+    COUNT(*) AS missing_descriptions
+FROM stg_online_retail
+WHERE NULLIF(TRIM("Description"), '') IS NULL;
