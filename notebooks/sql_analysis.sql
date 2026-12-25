@@ -16,10 +16,7 @@ SELECT
     COUNT(CASE WHEN "Revenue" < 0 THEN 1 END) AS negative_transactions,
     COUNT(*) AS total_transactions,
     ROUND(
-        COUNT(CASE WHEN "Revenue" < 0 THEN 1 END) * 100.0
-        / COUNT(*),
-        2
-    ) AS negative_transaction_percentage
+        COUNT(CASE WHEN "Revenue" < 0 THEN 1 END) * 100.0/ COUNT(*),2) AS negative_transaction_percentage
 FROM stg_online_retail;
 
 -- Calculate the percentage of positive revenue transactions
@@ -30,67 +27,138 @@ SELECT
         COUNT(CASE WHEN "Revenue" > 0 THEN 1 END) * 100.0
         / COUNT(*),
         2
-    ) AS postive_transaction_percentage
+    ) AS poste_transaction_percentage
 FROM stg_online_retail;
 
--- Calculate the percentage of zero revenue transactions
+-- Count unique invoices by month
+SELECT DATE_TRUNC('month', "InvoiceDate") AS month, COUNT(DISTINCT "InvoiceNo") AS invoice_count
+FROM stg_online_retail
+WHERE "InvoiceDate" >= '2011-11-01'
+  AND "InvoiceDate" < '2012-01-01'
+GROUP BY month
+ORDER BY month ASC;
+
+-- Calculate average revenue per invoice by month
+SELECT DATE_TRUNC('month', "InvoiceDate") AS month,SUM("Revenue") / COUNT(DISTINCT "InvoiceNo") AS avg_revenue_per_invoice
+FROM stg_online_retail
+WHERE "InvoiceDate" >= '2011-11-01'
+  AND "InvoiceDate" < '2012-01-01'
+GROUP BY month
+ORDER BY month ASC;
+
+-- Compare positive, negative and net revenue by month
 SELECT
-    COUNT(CASE WHEN "Revenue" = 0 THEN 1 END) AS zero_transactions,
-    COUNT(*) AS total_transactions,
-    ROUND(
-        COUNT(CASE WHEN "Revenue" = 0 THEN 1 END) * 100.0
-        / COUNT(*),
-        2
-    ) AS zero_transaction_percentage
-FROM stg_online_retail;
-
--- Calculate net revenue by country
-SELECT "Country", SUM("Revenue") as revenue 
-FROM stg_online_retail 
-GROUP BY "Country" 
-ORDER BY revenue DESC;
-
--- Count unique invoices by country
-SELECT "Country", COUNT(DISTINCT "InvoiceNo") as invoice 
-FROM stg_online_retail 
-GROUP BY "Country" 
-ORDER BY invoice DESC;
-
--- Calculate average revenue per invoice by country
-SELECT"Country", ROUND(SUM("Revenue") / COUNT(DISTINCT "InvoiceNo"),2) AS avg_revenue_per_invoice
+    DATE_TRUNC('month', "InvoiceDate") AS month,
+    SUM("Revenue") AS net_revenue,
+    SUM(CASE WHEN "Revenue" > 0 THEN "Revenue" ELSE 0 END) AS positive_revenue,
+    SUM(CASE WHEN "Revenue" < 0 THEN "Revenue" ELSE 0 END) AS negative_revenue
 FROM stg_online_retail
-GROUP BY "Country"
-ORDER BY avg_revenue_per_invoice DESC;
+WHERE "InvoiceDate" >= '2011-11-01'
+  AND "InvoiceDate" < '2012-01-01'
+GROUP BY month
+ORDER BY month ASC;
 
--- Calculate average revenue per customer by country
-SELECT "Country", SUM("Revenue")/NULLIF(COUNT(DISTINCT "CustomerID"), 0) as avg_revenue_per_customer 
-FROM stg_online_retail 
-GROUP BY  "Country"
-ORDER BY avg_revenue_per_customer DESC NULLS LAST;
-
--- Count unique customers by country
-SELECT "Country", COUNT(DISTINCT "CustomerID") as unique_customer
-FROM stg_online_retail 
-GROUP BY "Country" 
-ORDER BY unique_customer DESC;
-
--- Identify customers with more than one unique invoice
-SELECT "CustomerID",COUNT(DISTINCT "InvoiceNo") AS invoice
+-- Count negative revenue transactions by month
+SELECT
+    DATE_TRUNC('month', "InvoiceDate") AS month,
+    COUNT(CASE WHEN "Revenue" < 0 THEN 1 END) AS negative_transactions
 FROM stg_online_retail
-WHERE "CustomerID" IS NOT NULL
-GROUP BY "CustomerID"
-HAVING COUNT(DISTINCT "InvoiceNo") > 1
-ORDER BY invoice DESC;
+WHERE "InvoiceDate" >= '2011-11-01'
+  AND "InvoiceDate" < '2012-01-01'
+GROUP BY month
+ORDER BY month ASC;
 
--- Calculate net revenue by customer
-SELECT "CustomerID",SUM("Revenue") AS revenue
+-- average negative revenue per record
+SELECT DATE_TRUNC('month', "InvoiceDate") AS month,
+SUM(CASE WHEN "Revenue" < 0 THEN "Revenue" ELSE 0 END) /COUNT(CASE WHEN "Revenue" < 0 THEN 1 END) as avg_negative_per_record
 FROM stg_online_retail
-WHERE "CustomerID" IS NOT NULL
-GROUP BY "CustomerID"
-ORDER BY revenue DESC;
+WHERE "InvoiceDate" >= '2011-11-01'
+  AND "InvoiceDate" < '2012-01-01'
+GROUP BY month
+ORDER BY month ASC;
 
--- Calculate monthly net revenue
-SELECT DATE_TRUNC('month', "InvoiceDate") AS invoice_month, SUM("Revenue") AS revenue
+-- Investigate negative revenue by product description
+SELECT
+    "Description",
+    COUNT(*) AS negative_records,
+    SUM("Revenue") AS total_negative_revenue
 FROM stg_online_retail
-GROUP BY invoice_month
-ORDER BY invoice_month ASC;
+WHERE "Revenue" < 0
+GROUP BY "Description"
+ORDER BY total_negative_revenue ASC;
+
+-- Investigate negative revenue by description in December 2011
+SELECT
+    "Description",
+    COUNT(*) AS negative_records,
+    SUM("Revenue") AS total_negative_revenue
+FROM stg_online_retail
+WHERE "Revenue" < 0
+  AND "InvoiceDate" >= '2011-12-01'
+  AND "InvoiceDate" < '2012-01-01'
+GROUP BY "Description"
+ORDER BY total_negative_revenue ASC;
+
+-- Inspect the original transactions for PAPER CRAFT, LITTLE BIRDIE
+SELECT
+    "InvoiceNo",
+    "StockCode",
+    "Description",
+    "Quantity",
+    "InvoiceDate",
+    "UnitPrice",
+    "Revenue"
+FROM stg_online_retail
+WHERE "InvoiceNo" IN ('581483', 'C581484')
+ORDER BY "InvoiceDate" ASC;
+
+-- Inspect all items in the original invoice
+SELECT
+    "InvoiceNo",
+    "StockCode",
+    "Description",
+    "Quantity",
+    "UnitPrice",
+    "Revenue"
+FROM stg_online_retail
+WHERE "InvoiceNo" = '581483';
+
+-- Identify transactions with unusually large absolute quantities
+SELECT
+    "InvoiceNo",
+    "Description",
+    "Quantity",
+    ABS("Quantity") AS absolute_quantity
+FROM stg_online_retail
+WHERE ABS("Quantity") > 10000
+ORDER BY absolute_quantity DESC;
+
+-- Investigate transactions with unusually large quantities
+SELECT
+    "InvoiceNo",
+    "StockCode",
+    "Description",
+    "Quantity",
+    "InvoiceDate",
+    "UnitPrice",
+    "Revenue"
+FROM stg_online_retail
+WHERE "InvoiceNo" IN (
+    '541431',
+    'C541433',
+    '578841'
+)
+ORDER BY "InvoiceDate" ASC;
+
+-- Investigate all records for the unusual product
+SELECT
+    "InvoiceNo",
+    "StockCode",
+    "Description",
+    "Quantity",
+    "InvoiceDate",
+    "UnitPrice",
+    "Revenue"
+FROM stg_online_retail
+WHERE "StockCode" = '84826'
+ORDER BY "InvoiceDate" ASC;
