@@ -1,3 +1,4 @@
+
 -- Calculate positive, negative and net revenue
 SELECT SUM("Revenue") as net_revenue, 
 SUM(CASE WHEN "Revenue" >0 THEN "Revenue" ELSE 0 END) as positive_revenue, 
@@ -162,3 +163,137 @@ SELECT
 FROM stg_online_retail
 WHERE "StockCode" = '84826'
 ORDER BY "InvoiceDate" ASC;
+
+-- Identify the top 10 products by revenue
+SELECT
+    "StockCode",
+    SUM("Revenue") AS total_revenue
+FROM stg_online_retail
+GROUP BY "StockCode"
+ORDER BY total_revenue DESC
+LIMIT 10;
+
+-- Investigate DOT and POST stock codes
+SELECT
+    "StockCode",
+    "Description",
+    SUM("Revenue") AS total_revenue
+FROM stg_online_retail
+WHERE "StockCode" IN ('DOT','POST')
+GROUP BY "StockCode", "Description"
+ORDER BY total_revenue DESC;
+
+-- Top 10 Physical Products by Revenue
+SELECT
+    "StockCode",
+    "Description",
+    SUM("Revenue") AS total_revenue
+FROM stg_online_retail
+WHERE "StockCode" NOT IN ('DOT', 'POST')
+GROUP BY "StockCode", "Description"
+ORDER BY total_revenue DESC
+LIMIT 10;
+
+-- Find stock codes with multiple unique descriptions
+SELECT
+    "StockCode",
+    COUNT(DISTINCT "Description") AS description_count
+FROM stg_online_retail
+GROUP BY "StockCode"
+HAVING COUNT(DISTINCT "Description") > 1
+ORDER BY description_count DESC;
+
+-- Investigate descriptions for StockCode 20713
+SELECT
+    "StockCode",
+    "Description",
+    "InvoiceDate",
+    "Quantity",
+    "UnitPrice"
+FROM stg_online_retail
+WHERE "StockCode" = '20713'
+ORDER BY "InvoiceDate" ASC;
+
+-- Count records for each description of StockCode 20713
+SELECT
+    "Description",
+    COUNT("StockCode") AS record_count
+FROM stg_online_retail
+WHERE "StockCode" = '20713'
+GROUP BY "Description"
+ORDER BY record_count DESC;
+
+-- Find alternative descriptions for StockCode 20713
+SELECT
+    "StockCode",
+    "Description",
+    "InvoiceDate"
+FROM stg_online_retail
+WHERE "StockCode" = '20713'
+  AND "Description" <> 'JUMBO BAG OWLS'
+ORDER BY "InvoiceDate" ASC;
+
+-- Investigate descriptions for StockCode 23084
+SELECT
+    "StockCode",
+    "Description",
+    "InvoiceDate",
+    "Quantity",
+    "UnitPrice"
+FROM stg_online_retail
+WHERE "StockCode" = '23084'
+ORDER BY "InvoiceDate" ASC;
+
+-- Count records for each description of StockCode 23084
+SELECT
+    "Description",
+    COUNT("StockCode") AS record_count
+FROM stg_online_retail
+WHERE "StockCode" = '23084'
+GROUP BY "Description"
+ORDER BY record_count DESC;
+
+-- Investigate descriptions for StockCode 21830
+SELECT
+    "StockCode",
+    "Description",
+    "InvoiceDate",
+    "Quantity",
+    "UnitPrice"
+FROM stg_online_retail
+WHERE "StockCode" = '21830'
+ORDER BY "InvoiceDate" ASC;
+
+-- Count records for each description of StockCode 21830
+SELECT
+    "Description",
+    COUNT("StockCode") AS record_count
+FROM stg_online_retail
+WHERE "StockCode" = '21830'
+GROUP BY "Description"
+ORDER BY record_count DESC;
+
+-- Calculate description count for each stock code
+SELECT
+    *
+FROM (
+    SELECT
+        "StockCode",
+        COUNT(DISTINCT "Description") AS description_count
+    FROM stg_online_retail
+    GROUP BY "StockCode"
+) AS description_summary;
+
+-- Count stock codes by number of unique descriptions
+SELECT
+    description_count,
+    COUNT(*) AS stock_code_count
+FROM (
+    SELECT
+        "StockCode",
+        COUNT(DISTINCT "Description") AS description_count
+    FROM stg_online_retail
+    GROUP BY "StockCode"
+) AS description_summary
+GROUP BY description_count
+ORDER BY description_count ASC;
